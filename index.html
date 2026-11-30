@@ -236,7 +236,11 @@ function reset(){
 }
 
 // ---- online play: peer-to-peer (WebRTC) through the free public PeerJS broker; voice chat through the same peers ----
-const PFX='ragdollmasters-',PEER_OPTS={config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'}]}};
+const PFX='ragdollmasters-';
+// By default PeerJS uses its own free STUN and TURN servers. Add your own TURN server here if some players cannot connect, e.g.
+// {urls:'turn:YOUR_HOST:443',username:'YOUR_USER',credential:'YOUR_PASSWORD'}
+const ICE_EXTRA=[];
+const PEER_OPTS=ICE_EXTRA.length?{config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'},...ICE_EXTRA]}}:{};
 const BODY=[{part:'head',r:13},{part:'torso',w:12,h:44},{part:'limb',w:9,h:30},{part:'limb',w:9,h:30},{part:'limb',w:9,h:30},{part:'limb',w:9,h:30},
   {part:'limb',w:10,h:34},{part:'limb',w:10,h:34},{part:'limb',w:10,h:34},{part:'limb',w:10,h:34}];
 function setMsg(t){$('menumsg').textContent=t;$('lbstatus').textContent=t;}
@@ -293,6 +297,7 @@ async function netHost(){
   net.humans=[{name:'P1',conn:null,rin:{l:0,r:0,u:0,d:0}}];
   const peer=net.peer=new Peer(PFX+net.code,PEER_OPTS);
   peer.on('open',()=>{setMsg('');showLobby();});
+  peer.on('disconnected',()=>{try{peer.reconnect();}catch(e){}});   // stay registered with the broker so new players can join
   peer.on('error',e=>{
     if(e.type==='unavailable-id'){try{peer.destroy();}catch(x){}netHost();return;}
     netLeave('Network error: '+e.type+'. Online play needs the page to be hosted on your own site (not inside claude.ai).');
@@ -356,9 +361,13 @@ async function netJoin(code){
   const peer=net.peer=new Peer(undefined,PEER_OPTS);
   peer.on('error',e=>{if(net.on)netLeave(e.type==='peer-unavailable'?'Room not found.':'Network error: '+e.type+'. Online play needs the page to be hosted on your own site (not inside claude.ai).');});
   peer.on('call',call=>{call.answer(net.stream);attachCall(call);});
+  peer.on('disconnected',()=>{try{peer.reconnect();}catch(e){}});
   peer.on('open',()=>{
+    setMsg('Connecting to room '+code+'…');
     const conn=net.conn=peer.connect(PFX+code,{reliable:true,serialization:'json'});
-    conn.on('open',()=>{setMsg('');showLobby();});
+    const to=setTimeout(()=>{if(net.on&&!net.host&&$('lobby').style.display!=='flex')netLeave('Could not reach the room. Check the code and that the host still has the lobby open. On different networks a relay (TURN) server may be needed.');},15000);
+    conn.on('error',e=>{clearTimeout(to);if(net.on)netLeave('Connection error: '+(e.type||e));});
+    conn.on('open',()=>{clearTimeout(to);setMsg('');showLobby();});
     conn.on('data',clientData);
     conn.on('close',()=>{if(net.on&&!net.host)netLeave('Disconnected from the host.');});
   });
