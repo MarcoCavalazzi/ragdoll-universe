@@ -245,7 +245,15 @@ const PFX='ragdollmasters-';
 // By default PeerJS uses its own free STUN and TURN servers. Add your own TURN server here if some players cannot connect, e.g.
 // {urls:'turn:YOUR_HOST:443',username:'YOUR_USER',credential:'YOUR_PASSWORD'}
 const ICE_EXTRA=[];
-const PEER_OPTS=ICE_EXTRA.length?{config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'},...ICE_EXTRA]}}:{};
+// Optional: a free TURN account (e.g. Metered Open Relay) makes connections work between most networks. Paste the credentials URL it gives you:
+// 'https://YOURAPP.metered.live/api/v1/turn/credentials?apiKey=YOUR_API_KEY'
+const TURN_API='';
+async function iceConfig(){
+  let extra=ICE_EXTRA.slice();
+  if(TURN_API){try{const j=await (await fetch(TURN_API)).json();if(Array.isArray(j))extra=extra.concat(j);}catch(e){}}
+  if(!extra.length)return {};
+  return {config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'},...extra]}};
+}
 const BODY=[{part:'head',r:13},{part:'torso',w:12,h:44},{part:'limb',w:9,h:30},{part:'limb',w:9,h:30},{part:'limb',w:9,h:30},{part:'limb',w:9,h:30},
   {part:'limb',w:10,h:34},{part:'limb',w:10,h:34},{part:'limb',w:10,h:34},{part:'limb',w:10,h:34}];
 let toastT=0;
@@ -305,7 +313,7 @@ async function netHost(){
   if(!net.stream)await getMic();
   net.on=true;net.host=true;net.code=genCode();
   net.humans=[{name:'P1',conn:null,rin:{l:0,r:0,u:0,d:0}}];
-  const peer=net.peer=new Peer(PFX+net.code,PEER_OPTS);
+  const peer=net.peer=new Peer(PFX+net.code,await iceConfig());
   peer.on('open',()=>{setMsg('');showLobby();roomsAnnounce(true);});
   peer.on('disconnected',()=>{try{peer.reconnect();}catch(e){}});   // stay registered with the broker so new players can join
   peer.on('error',e=>{
@@ -370,15 +378,21 @@ async function netJoin(code){
   roomsWatch(false);setMsg('Connecting…');audio();
   if(!net.stream)await getMic();
   net.on=true;net.host=false;net.code=code;
-  const peer=net.peer=new Peer(undefined,PEER_OPTS);
+  const peer=net.peer=new Peer(undefined,await iceConfig());
   peer.on('error',e=>{if(net.on)netLeave(e.type==='peer-unavailable'?'Room not found.':'Network error: '+e.type+'. Online play needs the page to be hosted on your own site (not inside claude.ai).');});
   peer.on('call',call=>{call.answer(net.stream);attachCall(call);});
   peer.on('disconnected',()=>{try{peer.reconnect();}catch(e){}});
   peer.on('open',()=>{
     setMsg('Connecting to room '+code+'…');
     const conn=net.conn=peer.connect(PFX+code,{reliable:true,serialization:'json'});
-    const to=setTimeout(()=>{if(net.on&&!net.host&&$('lobby').style.display!=='flex')netLeave('Could not reach the room. Check the code and that the host still has the lobby open. On different networks a relay (TURN) server may be needed.');},15000);
-    conn.on('error',e=>{clearTimeout(to);if(net.on)netLeave('Connection error: '+(e.type||e));});
+    const pc=conn.peerConnection,types=new Set();let ice='unknown',to=0;
+    const fail=why=>{clearTimeout(to);if(net.on&&!net.host&&$('lobby').style.display!=='flex')netLeave(why+' [ICE: '+ice+'; candidates: '+([...types].join(', ')||'none')+']');};
+    if(pc){
+      pc.addEventListener('icecandidate',e=>{if(e.candidate)types.add(e.candidate.type);});
+      pc.addEventListener('iceconnectionstatechange',()=>{ice=pc.iceConnectionState;if(net.on&&!net.host)setMsg('Connecting to room '+code+'… ('+ice+')');if(ice==='failed')fail('Connection failed. A relay (TURN) server is probably needed.');});
+    }
+    to=setTimeout(()=>fail('Could not reach the room. Check the code and that the host still has the lobby open. On different networks a relay (TURN) server is usually needed.'),15000);
+    conn.on('error',e=>{clearTimeout(to);if(net.on)fail('Connection error: '+(e.type||e));});
     conn.on('open',()=>{clearTimeout(to);setMsg('');showLobby();});
     conn.on('data',clientData);
     conn.on('close',()=>{if(net.on&&!net.host)netLeave('Disconnected from the host.');});
