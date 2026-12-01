@@ -15,16 +15,22 @@ canvas{max-width:100%;max-height:78vh;width:auto;height:auto;background:#000;bor
 p{margin:0;max-width:72ch;text-align:center;color:var(--mut)}
 b{color:var(--fg)}
 #stage{position:relative;width:fit-content;max-width:100%;line-height:0}
-#menu{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,2vh,18px);background:rgba(0,0,0,.62);color:#fff;line-height:1.2;text-align:center;font-family:"Bebas Neue",Impact,sans-serif;padding:12px;overflow:auto}
-#menu h1{margin:0;font-weight:400;font-size:clamp(34px,8vw,84px);letter-spacing:.06em;color:#d96a64}
-#menu .lbl{font-size:clamp(16px,2.4vw,22px);letter-spacing:.2em;color:#cdbdba}
+#menu{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:clamp(5px,1.1vh,12px);background:rgba(0,0,0,.62);color:#fff;line-height:1.2;text-align:center;font-family:"Bebas Neue",Impact,sans-serif;padding:12px;overflow:auto}
+#menu h1{margin:0;padding:0 40px;font-weight:400;font-size:clamp(28px,min(6.5vw,8vh),72px);letter-spacing:.06em;color:#d96a64}
+#menu .lbl{font-size:clamp(15px,min(2.4vw,2.6vh),21px);letter-spacing:.2em;color:#cdbdba}
 #menu .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-#botopts{display:none;flex-direction:column;align-items:center;gap:clamp(6px,1.6vh,14px)}
-#menu button{font:inherit;font-size:clamp(18px,3vw,28px);letter-spacing:.1em;color:#fff;background:#1b1b1e;border:2px solid #555;border-radius:6px;padding:.3em .9em;cursor:pointer}
-#menu .num button{padding:.2em .6em;min-width:2.1em}
+#levels button{display:flex;flex-direction:column;align-items:center;gap:2px}
+#menu #levels button{font-size:clamp(13px,min(2vw,2.2vh),19px);padding:.25em .6em;line-height:1.05}
+#levels small{font-size:.8em;color:#ffd34d;letter-spacing:.15em}
+#botopts{display:none;flex-direction:column;align-items:center;gap:clamp(4px,.8vh,8px)}
+#menu button{font:inherit;font-size:clamp(17px,min(3vw,3.2vh),28px);letter-spacing:.1em;color:#fff;background:#1b1b1e;border:2px solid #555;border-radius:6px;padding:.22em .8em;cursor:pointer}
+#menu .num{flex-wrap:nowrap;align-items:center;width:min(440px,100%)}
+#menu .num button{padding:.1em .5em;min-width:2.1em}
+#menu #botn{flex:1;min-width:0;width:auto;height:28px;accent-color:#e0605a;cursor:pointer}
+#menu label.lbl{display:block;cursor:default}
 #menu button.on{background:#a8322c;border-color:#e0605a}
 #menu button:focus-visible,#menu input:focus-visible{outline:3px solid #7fd0ff;outline-offset:2px}
-#menu label{font-size:clamp(18px,3vw,26px);letter-spacing:.1em;display:flex;gap:.5em;align-items:center;cursor:pointer}
+#menu label{font-size:clamp(16px,min(3vw,2.8vh),24px);letter-spacing:.1em;display:flex;gap:.5em;align-items:center;cursor:pointer}
 #menu input{width:1.1em;height:1.1em}
 #menu #start{background:#e4a02e;color:#111;border-color:#ffd37a;margin-top:6px}
 #lobby{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,2vh,16px);background:rgba(0,0,0,.72);color:#fff;line-height:1.2;text-align:center;font-family:"Bebas Neue",Impact,sans-serif;padding:12px;overflow:auto}
@@ -40,11 +46,21 @@ b{color:var(--fg)}
 #rooms{display:flex;flex-direction:column;gap:6px;align-items:center;max-height:26vh;overflow:auto;font-size:clamp(15px,2.2vw,20px);letter-spacing:.1em;color:#cdbdba}
 #lbtoast{font-size:clamp(15px,2.2vw,20px);letter-spacing:.1em;color:#8fe39a;min-height:1.2em}
 #menu button:disabled{opacity:.45;cursor:not-allowed}
+#mute{position:absolute;top:8px;right:8px;z-index:2;width:34px;height:34px;padding:5px;display:flex;color:#fff;background:rgba(20,20,24,.75);border:2px solid #555;border-radius:6px;cursor:pointer}
+#mute:hover{border-color:#aaa}
+#mute:focus-visible{outline:3px solid #7fd0ff;outline-offset:2px}
+#mute svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#mute .off,#mute[aria-pressed="true"] .on{display:none}
+#mute[aria-pressed="true"] .off{display:inline}
+#mute[aria-pressed="true"]{color:#ff8a80}
 </style>
 </head>
 <body>
 <div id="stage">
 <canvas id="c" width="960" height="720"></canvas>
+<button id="mute" type="button" aria-label="Mute music" aria-pressed="false" title="Mute music (M)">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg>
+</button>
 <div id="menu">
   <h1>RAGDOLL MASTERS</h1>
   <div class="row" id="where"><button data-where="local">Local · one keyboard</button><button data-where="online">Online · up to 4 players</button></div>
@@ -52,8 +68,10 @@ b{color:var(--fg)}
   <div class="row" id="modes"></div>
   <div id="joinbox"><div class="lbl">Open rooms</div><div id="rooms"></div><div class="lbl">Or enter a room code</div><input id="code" maxlength="4" autocomplete="off" spellcheck="false" placeholder="ABCD"></div>
   <div id="botopts">
-    <div class="lbl">Number of bots</div>
-    <div class="row num" id="counts"></div>
+    <label class="lbl" for="botn">Number of bots: <output id="botnval">3</output></label>
+    <div class="row num" id="counts"><button type="button" id="botless" aria-label="One bot fewer">−</button><input type="range" id="botn" min="1" max="20" step="1"><button type="button" id="botmore" aria-label="One bot more">+</button></div>
+    <div class="lbl" id="difflbl" aria-live="polite">Bot difficulty</div>
+    <div class="row" id="levels" role="group" aria-labelledby="difflbl"></div>
     <label id="ffl"><input type="checkbox" id="ff"> Friendly fire</label>
   </div>
   <label id="ghl"><input type="checkbox" id="gh"> Ghosts</label>
@@ -76,15 +94,25 @@ b{color:var(--fg)}
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
 const {Engine,Bodies,Body,Composite,Constraint,Events,Vector}=Matter;
-const W=960,H=720,WW=1440,WH=1080,ACTIVE=2,MAX=10,GROUND=WH-40,STEP=1000/60,DT2=STEP*STEP;
+const MAX_BOTS=20,W=960,H=720,WW=1440,WH=1080,ACTIVE=2,MAX=10,GROUND=WH-40,STEP=1000/60,DT2=STEP*STEP;
 const COLORS=['#bdbdbd','#5c5c5c','#e4a02e','#3bb273','#2e86e4','#9b59b6','#16a5a5','#d6479a','#c4c43a','#8e5b2e'];
 const KEYS=[{l:'KeyA',r:'KeyD',u:'KeyW',d:'KeyS'},{l:'ArrowLeft',r:'ArrowRight',u:'ArrowUp',d:'ArrowDown'}];
 const NAMES=['P1','P2','P3','P4'];
-const HCOL=['#bdbdbd','#5c5c5c','#8e7cff','#ff9ec4'],BCOL=['#e4a02e','#3bb273','#2e86e4','#16a5a5','#c4c43a','#8e5b2e','#d6479a','#9b59b6'];
+const HCOL=['#bdbdbd','#5c5c5c','#8e7cff','#ff9ec4'],BCOL=['#e4a02e','#3bb273','#2e86e4','#16a5a5','#c4c43a','#8e5b2e','#d6479a','#9b59b6',
+  '#a4d65e','#f4a261','#5c6bf0','#7ee8d0','#f1e08a','#b08968','#e58fe0','#6b8e23','#87bfff','#5b3fa6','#2f7d5c','#d9d4ff'];
 const RED=[225,25,25];
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 const down={};
-const cfg={where:'local',mode:'1v1',bots:3,ff:false,ghosts:true};
+const cfg={where:'local',mode:'1v1',bots:3,ff:false,ghosts:true,diff:3};
+// bot difficulty. react: thinking time between decisions (bigger is slower) · skill: [lowest, extra random], 1 never steers the wrong way
+// and jumps most · power: strength of spin and push · hurt: damage a bot's hit does to a human. Level 3 is the original behaviour.
+const LEVELS=[
+  {name:'Soggy Noodle',tag:'very easy',react:2.4,skill:[.15,.2],power:.75,hurt:.5},
+  {name:'Instant Noodle',tag:'easy',react:1.6,skill:[.4,.25],power:.88,hurt:.75},
+  {name:'Al Dente Noodle',tag:'medium',react:1,skill:[.6,.4],power:1,hurt:1},
+  {name:'Spicy Noodle',tag:'hard',react:.7,skill:[.85,.15],power:1.1,hurt:1.25},
+  {name:'Nuclear Noodle',tag:'brutal',react:.45,skill:[1,0],power:1.2,hurt:1.5}];
+const level=()=>LEVELS[cfg.diff-1];
 let scene='menu';
 const NB=10,PS=1+NB*4,RING=70,SHRINK_AT=1800,SHRINK_LEN=2400,MINW=380,MINH=300;   // PS: floats per player in a replay frame
 const PIP={x:540,y:H-58-404,w:404,h:404},rc={z:1,x:WW/2,y:WH-200};let vz=1;   // replay viewport (bottom right) and its camera
@@ -157,6 +185,13 @@ function playMusic(){
   musicSrc=AC.createBufferSource();musicSrc.buffer=musicBuf;musicSrc.loop=true;musicSrc.connect(musicGain);musicSrc.start();
 }
 function stopMusic(){if(musicSrc){musicSrc.stop();musicSrc=null;}}
+function toggleMusic(){
+  muted=!muted;if(muted)stopMusic();else if(musicBuf)playMusic();else startMusic();
+  const b=document.getElementById('mute'),label=muted?'Unmute music':'Mute music';
+  b.setAttribute('aria-pressed',muted);b.setAttribute('aria-label',label);b.title=label+' (M)';
+}
+// canvas units taken up by the button, so the in-game display can keep clear of it
+function muteSpace(){return Math.ceil(48*W/(cv.clientWidth||W));}
 
 // ---- ragdoll ----
 function opt(g){return {collisionFilter:{group:g,category:1,mask:0xFFFFFFFF},friction:.9,frictionAir:.006,restitution:.05}}
@@ -180,7 +215,7 @@ function makeRagdoll(p,x,y){
   const uaR=limb(torso,x,y-16,9,30),laR=limb(uaR,x,end(uaR),9,30);
   const thL=limb(torso,x,y+20,10,34),shL=limb(thL,x,end(thL),10,34);
   const thR=limb(torso,x,y+20,10,34),shR=limb(thR,x,end(thR),10,34);
-  p.bodies=[head,torso,uaL,laL,uaR,laR,thL,shL,thR,shR];p.torso=torso;
+  p.bodies=[head,torso,uaL,laL,uaR,laR,thL,shL,thR,shR];p.torso=torso;p.cons=cons;
   // joints: [child,parent,minAngle,maxAngle,restAngle,stiffness]; elbows and knees bend one way
   const f=p.face,rg=(a,b)=>f>0?[a,b]:[-b,-a],J=(c,q,l,rest,ks)=>[c,q,l[0],l[1],rest,ks];
   p.joints=[J(head,torso,[-.9,.9],0,.02),
@@ -193,7 +228,7 @@ function makeRagdoll(p,x,y){
 
 function reset(){
   engine=Engine.create({positionIterations:10,velocityIterations:8,constraintIterations:6});
-  clips=[];rec=null;replay=null;cur=null;rfocus=null;replayDone=false;overAt=0;matchSteps=0;arena={l:0,r:WW,t:0,k:0};winner=null;over=false;result='';parts=[];glows=[];sparks=[];rings=[];title=null;shake=0;slow={until:0,scale:1};firstBlood=false;cam.z=1;cam.x=WW/2;cam.y=WH-H/2;cam.p=0;cam.mx=WW/2;zoomWide=false;
+  clips=[];rec=null;replay=null;cur=null;rfocus=null;replayDone=false;overAt=0;matchSteps=0;arena={l:0,r:WW,t:0,k:0};winner=null;over=false;result='';balls=[];parts=[];glows=[];sparks=[];rings=[];title=null;shake=0;slow={until:0,scale:1};firstBlood=false;cam.z=1;cam.x=WW/2;cam.y=WH-H/2;cam.p=0;cam.mx=WW/2;zoomWide=false;
   const wall=(x,y,w,h)=>Bodies.rectangle(x,y,w,h,{isStatic:true,friction:1,plugin:{}});
   wallT=wall(WW/2,-25,WW+200,50);wallL=wall(-25,0,50,3000);wallR=wall(WW+25,0,50,3000);
   Composite.add(engine.world,[wall(WW/2,GROUND+25,WW+200,50),wallT,wallL,wallR]);
@@ -204,12 +239,13 @@ function reset(){
   else{
     const hx=hn===1?[240]:hn===2?[190,340]:Array.from({length:hn},(_,i)=>150+110*i);
     hx.forEach((x,hi)=>specs.push({x,hi,face:1}));
-    for(let b=0;b<bn;b++)specs.push({x:bn===1?900:700+600*b/(bn-1),bi:b,face:-1});
+    const x0=bn>8?620:700,span=bn>8?770:600;   // big crowds get a wider starting line so nobody spawns inside a neighbour
+    for(let b=0;b<bn;b++)specs.push({x:bn===1?900:x0+span*b/(bn-1),bi:b,face:-1});
   }
   specs.forEach((sp,i)=>{
     const bot=sp.bi!==undefined,color=bot?BCOL[sp.bi]:HCOL[sp.hi],H0=bot||!onl?null:net.humans[sp.hi];
     const p={slot:i,name:bot?'BOT '+(sp.bi+1):NAMES[sp.hi],bot,team:solo?i:bot?1:0,color,rgb:rgb(color),
-      keys:bot||(H0&&H0.conn)?null:(onl||hn===1?[KEYS[0],KEYS[1]]:[KEYS[sp.hi]]),remote:!!(H0&&H0.conn),rin:H0?H0.rin:null,ai:{l:0,r:0,u:0},aiNext:0,skill:.6+Math.random()*.4,
+      keys:bot||(H0&&H0.conn)?null:(onl||hn===1?[KEYS[0],KEYS[1]]:[KEYS[sp.hi]]),remote:!!(H0&&H0.conn),rin:H0?H0.rin:null,ai:{l:0,r:0,u:0},aiNext:0,skill:level().skill[0]+Math.random()*level().skill[1],
       face:sp.face,hp:100,alive:true,cd:0,lastHit:0,lastVictim:null,lastFoe:null,chain:0,warned:false,stats:{hits:0,kills:0,dealt:0,taken:0,combo:0,heads:0}};
     makeRagdoll(p,sp.x,GROUND-110);
     players.push(p);
@@ -219,6 +255,7 @@ function reset(){
   ring=Array.from({length:RING},()=>new Float32Array(3+players.length*PS));rh=0;rn=0;
   Events.on(engine,'beforeUpdate',()=>{
     for(const p of players){
+      if(p.removed)continue;
       const k=p.alive?1:.2;
       for(const [c,q,lo,hi,rest,ks0] of p.joints){
         const ks=ks0*k,rel=wrap(c.angle-q.angle),w=c.angularVelocity-q.angularVelocity;
@@ -238,6 +275,54 @@ function reset(){
     }
   });
   Events.on(engine,'collisionStart',onHit);
+}
+
+// ---- K.O. burst: a dead character breaks into little balls. They are not part of the physics world, so they cannot touch or hurt anyone ----
+const BALL_G=.3,BALL_BOUNCE=.68;
+let balls=[];
+// the starting state of every ball, [x,y,vx,vy,radius,redness], taken from the pose at the moment of death.
+// Ball movement has no randomness, so the replay and online players get the same burst from this list.
+function makeBurst(p){
+  const out=[],c=p.torso.position,r1=v=>Math.round(v*10)/10,rnd=(a,b)=>a+Math.random()*(b-a);
+  for(const b of p.bodies){
+    const pl=b.plugin,n=pl.part==='head'?14:pl.part==='torso'?12:5,red=Math.round(Math.min(1,pl.dmg/100)*55)/100;
+    for(let i=0;i<n;i++){
+      let x,y;
+      if(pl.part==='head'){const a=i*2.4,d=pl.r*Math.sqrt((i+.5)/n);x=b.position.x+Math.cos(a)*d;y=b.position.y+Math.sin(a)*d;}
+      else{const u=((i+.5)/n-.5)*(pl.h-4),v=rnd(-.3,.3)*pl.w,s=Math.sin(b.angle),k=Math.cos(b.angle);x=b.position.x-s*u+k*v;y=b.position.y+k*u+s*v;}
+      const a=Math.atan2(y-c.y,x-c.x)+rnd(-.6,.6),f=rnd(1.5,8);   // thrown outwards from the chest, keeping some of the body's own motion
+      out.push([r1(x),r1(Math.min(y,GROUND-6)),r1(b.velocity.x*.5+Math.cos(a)*f),r1(b.velocity.y*.5+Math.sin(a)*f-rnd(1,4.5)),r1(rnd(2.8,5.5)),red]);
+    }
+  }
+  return out;
+}
+function stepBall(q,A){
+  q.vy+=BALL_G;q.vx*=.995;q.x+=q.vx;q.y+=q.vy;
+  if(q.y>GROUND-q.r){
+    q.y=GROUND-q.r;
+    if(q.vy>1.4){q.vy*=-BALL_BOUNCE;q.vx*=.85;}else{q.vy=0;q.vx*=.94;if(Math.abs(q.vx)<.05)q.vx=0;}   // bounce, then roll to a stop
+  }else if(q.y<A.t+q.r){q.y=A.t+q.r;q.vy=Math.abs(q.vy)*BALL_BOUNCE;}
+  if(q.x<A.l+q.r){q.x=A.l+q.r;q.vx=Math.abs(q.vx)*BALL_BOUNCE;}
+  else if(q.x>A.r-q.r){q.x=A.r-q.r;q.vx=-Math.abs(q.vx)*BALL_BOUNCE;}
+}
+// replaces a player's figure with balls; settled=true shows them already lying on the floor
+function popPlayer(p,spec,settled){
+  p.popped=true;
+  const A=curArena();
+  for(const [x,y,vx,vy,r,red] of spec){
+    const q={x,y,vx,vy,r,col:mix(p.rgb,RED,red)};
+    if(settled)for(let i=0;i<400;i++)stepBall(q,A);
+    balls.push(q);
+  }
+}
+function stepBalls(){const A=curArena();for(const q of balls)stepBall(q,A);}
+function drawBalls(){
+  ctx.globalAlpha=1;
+  for(const q of balls){ctx.fillStyle=q.col;ctx.beginPath();ctx.arc(q.x,q.y,q.r,0,6.283);ctx.fill();}
+}
+// a burst player's body leaves the physics world (done between steps, not in the middle of one)
+function removeDead(){
+  for(const p of players)if(!p.alive&&!p.removed){p.removed=true;Composite.remove(engine.world,[...p.cons,...p.bodies]);}
 }
 
 // ---- online play: peer-to-peer (WebRTC) through the free public PeerJS broker; voice chat through the same peers ----
@@ -367,7 +452,7 @@ function hostStartGame(){
   if(cfg.mode==='pvp'&&net.humans.length<2){setMsg('PvP needs at least 2 players.');return;}
   roomsAnnounce(false);reset();replayDone=true;scene='play';$('lobby').style.display='none';setHint();
   net.lastSend=0;netBuf=new Float32Array(3+players.length*PS);
-  const m={t:'start',mode:cfg.mode,ghosts:cfg.ghosts,ff:cfg.ff,specs:players.map(p=>({slot:p.slot,name:p.name,bot:p.bot,team:p.team,color:p.color,face:p.face}))};
+  const m={t:'start',mode:cfg.mode,ghosts:cfg.ghosts,ff:cfg.ff,diff:cfg.diff,specs:players.map(p=>({slot:p.slot,name:p.name,bot:p.bot,team:p.team,color:p.color,face:p.face}))};
   for(const h of net.humans)if(h.conn&&h.conn.open)h.conn.send(m);
 }
 function netSend(){
@@ -413,8 +498,8 @@ async function netJoin(code){
 function clientStart(m){
   players=m.specs.map(sp=>({slot:sp.slot,name:sp.name,bot:sp.bot,team:sp.team,color:sp.color,rgb:rgb(sp.color),face:sp.face,hp:100,alive:true,ghost:null,
     stats:{hits:0,kills:0,dealt:0,taken:0,combo:0,heads:0},bodies:BODY.map(pl=>({plugin:pl}))}));
-  cfg.mode=m.mode;cfg.ghosts=m.ghosts;cfg.ff=m.ff;
-  over=false;result='';parts=[];glows=[];sparks=[];rings=[];title=null;shake=0;replayDone=true;replay=null;rfocus=null;matchSteps=0;
+  cfg.mode=m.mode;cfg.ghosts=m.ghosts;cfg.ff=m.ff;cfg.diff=m.diff||3;
+  over=false;result='';balls=[];parts=[];glows=[];sparks=[];rings=[];title=null;shake=0;replayDone=true;replay=null;rfocus=null;matchSteps=0;
   arena={l:0,r:WW,t:0,k:0};cur=new Float32Array(3+players.length*PS);net.cA=net.cB=null;zoomWide=false;cam.p=0;cam.mx=WW/2;
   scene='client';$('lobby').style.display='none';menu.style.display='none';setHint();
 }
@@ -438,6 +523,7 @@ function clientData(m){
     for(const e of m.fx){
       if(e[0]==='h')hitFx(e[1],e[2],e[3],!!e[4]);
       else if(e[0]==='t')showTitle(e[1],e[2],e[3],now,e[4],e[5].map(k=>players[k]));
+      else if(e[0]==='b'){if(players[e[1]])popPlayer(players[e[1]],e[2]);}
       else if(e[0]==='w')woo();else if(e[0]==='s')siren();
     }
     matchSteps=m.ms;shake=Math.max(shake,m.sh);
@@ -576,10 +662,11 @@ function startReplay(){
   cur=new Float32Array(best[0].frames[0].length);
   scene='replay';beginClip(0);
 }
-function clearFx(){parts=[];sparks=[];rings=[];glows=[];title=null;slow={until:0,scale:1};}
+function clearFx(){balls=[];for(const p of players)p.popped=false;parts=[];sparks=[];rings=[];glows=[];title=null;slow={until:0,scale:1};}
 function beginClip(i){
   const R=replay,c=R.list[i];R.ci=i;R.rf=0;R.lastF=-1;R.t0=performance.now();clearFx();
   const ev=c.events.reduce((a,b)=>b.score>a.score?b:a);rfocus=ev.who.map(k=>players[k]);cur.set(c.frames[0]);stepRc(true);
+  for(const p of players)if(p.boom&&cur[3+p.slot*PS]<.5)popPlayer(p,p.boom,true);   // out before this clip began
 }
 function rcTarget(){
   const ps=rfocus&&rfocus.length?rfocus:players;
@@ -593,7 +680,10 @@ function stepRc(jump){
   const T=rcTarget();
   if(jump){rc.z=T.z;rc.x=T.x;rc.y=T.y;}else{rc.z+=(T.z-rc.z)*.06;rc.x+=(T.x-rc.x)*.08;rc.y+=(T.y-rc.y)*.08;}
 }
-function endReplay(){scene='play';replayDone=true;replay=null;cur=null;rfocus=null;clearFx();}
+function endReplay(){
+  scene='play';replayDone=true;replay=null;cur=null;rfocus=null;clearFx();
+  for(const p of players)if(p.boom)popPlayer(p,p.boom,true);
+}
 function replayStep(dt,t){
   const R=replay,c=R.list[R.ci],n=c.frames.length;
   let d=1e9;for(const ev of c.events)d=Math.min(d,Math.abs(R.rf-ev.f));
@@ -606,6 +696,7 @@ function replayStep(dt,t){
       if(ev.fx!==false){hitFx(ev.x,ev.y,ev.power,ev.head);shake=Math.max(shake,Math.min(18,ev.power*.9));}
       showTitle(ev.text,ev.sub,ev.pri,t,ev.pri>=20?2400:1400,rfocus);
     }
+    for(const p of players)if(p.boom&&!p.popped&&c.frames[fi][3+p.slot*PS]<.5)popPlayer(p,p.boom);
     stepParts();
   }
   R.lastF=i0;stepRc(false);
@@ -731,8 +822,8 @@ function onHit(e){
     const rel=Vector.magnitude(Vector.sub(a.velocity,b.velocity));
     if(rel<2.5||(pa.flash>6&&pb.flash>6))continue;
     for(const x of [pa,pb]){
-      const m=x.part==='head'?1.5:x.part==='torso'?1:.5,before=x.dmg;
-      x.dmg=Math.min(100,x.dmg+(rel-2)*2.5*m);x.flash=14;
+      const m=x.part==='head'?1.5:x.part==='torso'?1:.5,before=x.dmg,hurt=!x.p.bot&&(x===pa?pb:pa).p.bot?level().hurt:1;
+      x.dmg=Math.min(100,x.dmg+(rel-2)*2.5*m*hurt);x.flash=14;
       const dd=(x.dmg-before)*x.wt;x.p.stats.taken+=dd;(x===pa?pb:pa).p.stats.dealt+=dd;   // in health points
     }
     pa.p.lastFoe=pb.p;pb.p.lastFoe=pa.p;
@@ -780,6 +871,7 @@ function onHit(e){
     p.hp=Math.max(0,100-d);
     if(p.hp<=0&&p.alive){p.alive=false;died=p;
       if(p.lastFoe&&p.lastFoe!==p)p.lastFoe.stats.kills++;
+      p.boom=makeBurst(p);popPlayer(p,p.boom);if(net.host)outFx.push(['b',p.slot,p.boom]);
       if(cfg.ghosts){makeGhost(p);woo();}
       showTitle('K.O.!',p.name+' is down',8,now,1500,[p,p.lastFoe||p]);doSlow(.45,350,now);shake=Math.max(shake,14);
       const tq=p.torso.position;addEvent({x:tq.x,y:tq.y,power:14,head:true,text:'K.O.!',sub:p.name+' is down',pri:8,who:[p.slot,(p.lastFoe||p).slot]},45);}
@@ -805,7 +897,7 @@ function onHit(e){
 // bots: pick the nearest enemy, run at it, jump now and then, and flail (spin) when close
 function aiThink(p,now){
   if(now<p.aiNext)return;
-  p.aiNext=now+110+Math.random()*140;
+  p.aiNext=now+(110+Math.random()*140)*level().react;
   const a=p.ai,me=p.torso.position;a.l=a.r=a.u=0;
   let tg=null,bd=1e9;
   for(const q of players){
@@ -824,9 +916,9 @@ function aiThink(p,now){
 function control(p,now){
   if(!p.alive||over)return;
   if(p.bot)aiThink(p,now);
-  const t=p.torso,I=inp(p),L=I.l,R=I.r,U=I.u;
-  if(L){Body.setAngularVelocity(t,-.22);Body.applyForce(t,t.position,{x:-.0014,y:0});}
-  if(R){Body.setAngularVelocity(t,.22);Body.applyForce(t,t.position,{x:.0014,y:0});}
+  const t=p.torso,I=inp(p),L=I.l,R=I.r,U=I.u,k=p.bot?level().power:1;
+  if(L){Body.setAngularVelocity(t,-.22*k);Body.applyForce(t,t.position,{x:-.0014*k,y:0});}
+  if(R){Body.setAngularVelocity(t,.22*k);Body.applyForce(t,t.position,{x:.0014*k,y:0});}
   if(U&&now>p.cd){p.bodies.forEach(b=>Body.setVelocity(b,{x:b.velocity.x,y:-9}));p.cd=now+450;}
 }
 // who the camera follows: the living humans plus the two bots nearest to them (everyone alive in 1 vs 1)
@@ -865,7 +957,7 @@ function stepCam(){
 function stepFx(){stepCam();stepParts();}
 function stepParts(){
   for(const q of parts){q.vy+=.25;q.x+=q.vx;q.y+=q.vy;if(q.y>GROUND-1){q.y=GROUND-1;q.vy=0;q.vx*=.6;}q.life--;}
-  parts=parts.filter(q=>q.life>0);shake*=.9;stepGrid();
+  parts=parts.filter(q=>q.life>0);shake*=.9;stepGrid();stepBalls();
   for(const q of sparks){q.x+=q.vx;q.y+=q.vy;q.vx*=.95;q.vy=q.vy*.95+.08;q.life--;}
   sparks=sparks.filter(q=>q.life>0);
 }
@@ -935,7 +1027,7 @@ function drawHud(){
   const hum=players.filter(p=>!p.bot),bots=players.filter(p=>p.bot);
   ctx.textBaseline='middle';ctx.font='600 14px system-ui,sans-serif';
   hum.forEach((p,i)=>{
-    const bw=200,x=i%2?W-bw-16:16,y=16+(i>>1)*40;
+    const bw=200,x=i%2?W-bw-muteSpace():16,y=16+(i>>1)*40;
     ctx.fillStyle='#2a2a2a';ctx.fillRect(x,y,bw,12);
     ctx.fillStyle=p.color;ctx.fillRect(x,y,bw*p.hp/100,12);
     ctx.fillStyle='#fff';ctx.textAlign=i%2?'right':'left';
@@ -943,31 +1035,34 @@ function drawHud(){
   });
   ctx.font='600 11px system-ui,sans-serif';ctx.textAlign='center';
   bots.forEach((p,i)=>{
-    const bw=46,gap=6,x=W/2-(bots.length*(bw+gap)-gap)/2+i*(bw+gap),y=16;
+    const many=bots.length>8,bw=many?36:46,gap=many?5:6,row=i/10|0,inRow=Math.min(10,bots.length-row*10),
+      x=W/2-(inRow*(bw+gap)-gap)/2+(i%10)*(bw+gap),y=16+row*30;
     ctx.fillStyle='#2a2a2a';ctx.fillRect(x,y,bw,8);
     ctx.fillStyle=p.color;ctx.fillRect(x,y,bw*p.hp/100,8);
     ctx.fillStyle=p.alive?'#fff':'#777';ctx.fillText('B'+p.name.slice(4),x+bw/2,y+19);
   });
   if(!over){
+    const dy=(Math.max(1,Math.ceil(bots.length/10))-1)*30;   // arena messages sit below the bot bars
     const sec=(SHRINK_AT-matchSteps)/60;
     ctx.textAlign='center';ctx.font='700 16px system-ui,sans-serif';ctx.fillStyle='#ff5a4a';
-    if(sec>0&&sec<=5)ctx.fillText('ARENA CLOSES IN '+Math.ceil(sec),W/2,58);
+    if(sec>0&&sec<=5)ctx.fillText('ARENA CLOSES IN '+Math.ceil(sec),W/2,58+dy);
     else if(arena.k>0&&arena.k<1){
-      ctx.fillText('ARENA CLOSING',W/2,58);
-      ctx.fillStyle='#401010';ctx.fillRect(W/2-70,70,140,6);ctx.fillStyle='#ff4a3a';ctx.fillRect(W/2-70,70,140*(1-arena.k),6);
+      ctx.fillText('ARENA CLOSING',W/2,58+dy);
+      ctx.fillStyle='#401010';ctx.fillRect(W/2-70,70+dy,140,6);ctx.fillStyle='#ff4a3a';ctx.fillRect(W/2-70,70+dy,140*(1-arena.k),6);
     }
   }
 }
 const statScore=S=>S.dealt+S.hits*5+S.combo*10+S.heads*6+S.kills*25-S.taken*.5;
+const statRow=n=>Math.min(30,Math.floor(492/n));
 function drawStats(){
   const oy=scene==='replay'?54:12,rows=players.slice().sort((a,b)=>statScore(b.stats)-statScore(a.stats));
-  const n=rows.length,RH=30,pw=512,ph=96+n*RH+22,gold='#ffd34d',vals=k=>rows.map(p=>p.stats[k]);
+  const n=rows.length,RH=statRow(n),bh=Math.min(20,RH-4),pw=512,ph=96+n*RH+22,gold='#ffd34d',vals=k=>rows.map(p=>p.stats[k]);
   const best={kills:Math.max(...vals('kills')),hits:Math.max(...vals('hits')),combo:Math.max(...vals('combo')),dealt:Math.max(...vals('dealt')),taken:Math.min(...vals('taken'))};
   const mxD=Math.max(1,best.dealt),mxT=Math.max(1,...vals('taken'));
   const bar=(x,y,v,m,col,hi)=>{
-    ctx.fillStyle='rgba(255,255,255,.09)';ctx.fillRect(x,y-10,90,20);
-    ctx.fillStyle=col;ctx.fillRect(x,y-10,90*v/m,20);
-    if(hi){ctx.strokeStyle=gold;ctx.lineWidth=2;ctx.strokeRect(x+1,y-9,88,18);}
+    ctx.fillStyle='rgba(255,255,255,.09)';ctx.fillRect(x,y-bh/2,90,bh);
+    ctx.fillStyle=col;ctx.fillRect(x,y-bh/2,90*v/m,bh);
+    if(hi){ctx.strokeStyle=gold;ctx.lineWidth=2;ctx.strokeRect(x+1,y-bh/2+1,88,bh-2);}
     ctx.font='700 14px system-ui,sans-serif';ctx.textAlign='right';
     ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.75)';ctx.strokeText(Math.round(v),x+85,y);
     ctx.fillStyle='#fff';ctx.fillText(Math.round(v),x+85,y);
@@ -1030,6 +1125,7 @@ function draw(t){
   ctx.lineCap='round';
   if((scene==='replay'||scene==='client')&&cur){
     players.forEach(p=>{
+      if(p.popped)return;
       const o0=3+p.slot*PS,al=cur[o0]>.5;
       p.bodies.forEach((b,i)=>{const o=o0+1+i*4;drawFig(b.plugin,p,cur[o],cur[o+1],cur[o+2],cur[o+3],al);});
       ctx.globalAlpha=al?1:.55;   // the name above the character, at a constant on-screen size
@@ -1037,11 +1133,12 @@ function draw(t){
       ctx.lineWidth=3/vz;ctx.strokeStyle='rgba(0,0,0,.85)';ctx.fillStyle='#fff';
       ctx.strokeText(p.name,cur[o0+1],cur[o0+2]-32);ctx.fillText(p.name,cur[o0+1],cur[o0+2]-32);
     });
-  }else for(const p of players)for(const b of p.bodies){
+  }else for(const p of players)if(!p.popped)for(const b of p.bodies){
     const pl=b.plugin;if(pl.flash>0)pl.flash--;
     drawFig(pl,p,b.position.x,b.position.y,b.angle,pl.flash>0?1:Math.min(1,pl.dmg/100*.85),p.alive);
   }
   if(scene==='play'&&net.on)for(const p of players)if(p.alive){const q=p.bodies[0].position;nameTag(p,q.x,q.y-32);}
+  drawBalls();
   if(scene!=='replay')for(const p of players)drawGhost(p,t);
   ctx.globalAlpha=1;
   ctx.fillStyle='#e00000';
@@ -1080,14 +1177,15 @@ function draw(t){
     const pings=net.host?net.humans.filter(h=>h.conn&&h.ping!=null).map(h=>h.ping):(net.ping!=null?[net.ping]:[]),pg=pings.length?Math.max(...pings):null;
     const txt='FPS '+fps+(net.host?' · HOST':'')+(pg!=null?' · PING '+pg+' ms':'');
     ctx.font='700 12px system-ui,sans-serif';ctx.textAlign='right';ctx.textBaseline='middle';
-    const w=ctx.measureText(txt).width;ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(W-w-20,1,w+16,14);
-    ctx.fillStyle=pg==null||pg<=80?'#7be08a':pg<=150?'#ffd34d':'#ff6b5a';ctx.fillText(txt,W-12,8);
+    const w=ctx.measureText(txt).width;ctx.fillStyle='rgba(0,0,0,.55)';const fr=W-muteSpace();ctx.fillRect(fr-w-16,1,w+16,14);
+    ctx.fillStyle=pg==null||pg<=80?'#7be08a':pg<=150?'#ffd34d':'#ff6b5a';ctx.fillText(txt,fr-8,8);
   }
   if(over&&(scene==='play'||scene==='client')){
-    ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(0,H/2+150,W,90);
+    const by=replayDone?Math.max(H/2+150,12+118+players.length*statRow(players.length)+8):H/2+150;
+    ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(0,by,W,90);
     ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font='700 30px system-ui,sans-serif';
-    ctx.fillText(result,W/2,H/2+182);
-    ctx.font='15px system-ui,sans-serif';ctx.fillText(net.on&&!net.host?'Waiting for the host to start a rematch · Esc leaves':'R plays again · Esc opens the menu',W/2,H/2+215);
+    ctx.fillText(result,W/2,by+32);
+    ctx.font='15px system-ui,sans-serif';ctx.fillText(net.on&&!net.host?'Waiting for the host to start a rematch · Esc leaves':'R plays again · Esc opens the menu',W/2,by+65);
   }
   ctx.restore();
 }
@@ -1095,16 +1193,19 @@ function draw(t){
 const $=id=>document.getElementById(id);
 const menu=$('menu'),hint=$('hint');
 const MODES={local:[['1v1','1 vs 1'],['1vB','1 vs Bots'],['2vB','2 vs Bots']],online:[['pvp','Host: PvP'],['pvb','Host: Players vs Bots'],['join','Join a game']]};
+function showBots(){$('botn').value=cfg.bots;$('botnval').textContent=cfg.bots;$('botless').disabled=cfg.bots<=1;$('botmore').disabled=cfg.bots>=MAX_BOTS;}
+function setBots(n){cfg.bots=Math.max(1,Math.min(MAX_BOTS,n));showBots();}
 function syncMenu(){
   const on=cfg.where==='online';
-  if(cfg.mode==='pvb'&&cfg.bots>6)cfg.bots=6;
   $('modes').innerHTML='';
   for(const [id,label] of MODES[cfg.where]){
     const b=document.createElement('button');b.textContent=label;b.classList.toggle('on',id===cfg.mode);
     b.onclick=()=>{cfg.mode=id;syncMenu();};$('modes').appendChild(b);
   }
   document.querySelectorAll('#where button').forEach(b=>b.classList.toggle('on',b.dataset.where===cfg.where));
-  document.querySelectorAll('#counts button').forEach(b=>{b.classList.toggle('on',+b.dataset.n===cfg.bots);b.style.display=(cfg.mode==='pvb'&&+b.dataset.n>6)?'none':'';});
+  showBots();
+  document.querySelectorAll('#levels button').forEach(b=>{const on=+b.dataset.d===cfg.diff;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});
+  $('difflbl').textContent='Bot difficulty: '+level().tag;
   $('botopts').style.display=['1vB','2vB','pvb'].includes(cfg.mode)?'flex':'none';
   $('joinbox').style.display=cfg.mode==='join'?'flex':'none';
   $('ghl').style.display=cfg.mode==='join'?'none':'flex';
@@ -1113,7 +1214,10 @@ function syncMenu(){
   roomsWatch(cfg.mode==='join'&&scene==='menu'&&menu.style.display!=='none');
 }
 (()=>{
-  for(let n=1;n<=8;n++){const b=document.createElement('button');b.textContent=n;b.dataset.n=n;b.onclick=()=>{cfg.bots=n;syncMenu();};$('counts').appendChild(b);}
+  $('botn').max=MAX_BOTS;$('botn').oninput=e=>setBots(+e.target.value);
+  $('botless').onclick=()=>setBots(cfg.bots-1);$('botmore').onclick=()=>setBots(cfg.bots+1);
+  LEVELS.forEach((l,i)=>{const b=document.createElement('button');b.type='button';b.dataset.d=i+1;
+    b.innerHTML='<small>'+'★'.repeat(i+1)+'</small>'+l.name;b.onclick=()=>{cfg.diff=i+1;syncMenu();};$('levels').appendChild(b);});
   document.querySelectorAll('#where button').forEach(b=>b.onclick=()=>{cfg.where=b.dataset.where;cfg.mode=cfg.where==='online'?'pvp':'1v1';syncMenu();});
   $('ff').onchange=e=>{cfg.ff=e.target.checked;};
   $('gh').onchange=e=>{cfg.ghosts=e.target.checked;};
@@ -1135,25 +1239,27 @@ function syncMenu(){
   syncMenu();
 })();
 function setHint(){
+  const lv=' Bot difficulty: '+level().name+'.';
   if(cfg.mode==='pvp'||cfg.mode==='pvb'){
-    hint.innerHTML='Online: move with WASD or the arrow keys (A/D or ←/→ spin and drift, W/↑ jump).<br>'+(cfg.mode==='pvp'?'Last player standing wins.':'Knock out all the bots to win. Friendly fire is '+(cfg.ghosts===undefined?'':(cfg.ff?'on':'off'))+'.')+' V mutes your microphone. The host restarts with R, Esc leaves.';
+    hint.innerHTML='Online: move with WASD or the arrow keys (A/D or ←/→ spin and drift, W/↑ jump).<br>'+(cfg.mode==='pvp'?'Last player standing wins.':'Knock out all the bots to win. Friendly fire is '+(cfg.ghosts===undefined?'':(cfg.ff?'on':'off'))+'.')+(cfg.mode==='pvb'?lv:'')+' V mutes your microphone. The host restarts with R, Esc leaves.';
     return;
   }
   const k1='<b>P1:</b> W jump · A/D spin and drift',k2='<b>P2:</b> ↑ jump · ←/→ spin and drift';
   let h=cfg.mode==='1v1'?k1+'. '+k2+'.<br>Knock out the other player to win.'
     :cfg.mode==='1vB'?k1+' (the arrow keys work too).<br>Knock out all the bots to win.'
     :k1+'. '+k2+'.<br>Team up and knock out all the bots to win.';
-  if(cfg.mode!=='1v1')h+=' Friendly fire is '+(cfg.ff?'on':'off')+'.';
+  if(cfg.mode!=='1v1')h+=' Friendly fire is '+(cfg.ff?'on':'off')+'.'+lv;
   hint.innerHTML=h+'<br>Touching an opponent hurts the parts that touch, and they turn red. After 30 seconds the arena closes in. '+(cfg.ghosts?'Fallen players come back as zombie-like ghosts that float with the same keys (and S / ↓ to sink). ':'')+'A highlight replay follows each match (Enter skips it). R restarts, Esc opens the menu, M mutes the music.';
 }
 function startGame(){reset();scene='play';menu.style.display='none';setHint();}
 function showMenu(){if(net.on)netCleanup();$('lobby').style.display='none';scene='menu';replay=null;cur=null;rfocus=null;menu.style.display='flex';for(const k in down)down[k]=false;hint.textContent='Choose a mode and press Start.';syncMenu();}
 
+$('mute').onclick=e=>{audio();toggleMusic();if(e.detail)e.currentTarget.blur();};   // after a mouse click, give the keys back to the game
 addEventListener('keydown',e=>{
   audio();startMusic();
   if(e.target&&e.target.tagName==='INPUT')return;
   if(e.code==='KeyV'&&net.on)toggleMic();
-  if(e.code==='KeyM'){muted=!muted;if(muted)stopMusic();else if(musicBuf)playMusic();else startMusic();}
+  if(e.code==='KeyM')toggleMusic();
   if(scene==='menu')return;
   if(e.code==='KeyR'){if(net.on){if(net.host)hostStartGame();}else{reset();scene='play';}}
   else if(e.code==='Escape')showMenu();
@@ -1175,7 +1281,7 @@ let last=performance.now(),acc=0;
   if(scene==='replay'){const dt=Math.min(t-last,100);last=t;replayStep(dt,t);draw(t);requestAnimationFrame(frame);return;}
   const sl=t<slow.until;acc+=Math.min(t-last,100)*(sl?slow.scale:1);last=t;
   if(musicSrc){const r=sl?.85:1;if(musicSrc.playbackRate.value!==r)musicSrc.playbackRate.value=r;}
-  while(acc>=STEP){players.forEach(p=>control(p,t));stepArena();Engine.update(engine,STEP);stepFx();record();stepGhosts();acc-=STEP;}
+  while(acc>=STEP){players.forEach(p=>control(p,t));stepArena();Engine.update(engine,STEP);removeDead();stepFx();record();stepGhosts();acc-=STEP;}
   if(net.host&&t-net.lastSend>=50){netSend();net.lastSend=t;}
   if(net.host&&t-net.lastPing>=1000){net.lastPing=t;for(const h of net.humans)if(h.conn&&h.conn.open)h.conn.send({t:'ping',n:performance.now()});}
   if(over&&!replayDone&&scene==='play'&&t>overAt+2800)startReplay();
