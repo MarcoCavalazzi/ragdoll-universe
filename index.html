@@ -37,6 +37,9 @@ b{color:var(--fg)}
 #lbstatus,#menumsg{font-size:clamp(15px,2.2vw,20px);letter-spacing:.1em;color:#ffb3ab;min-height:1.2em}
 #joinbox{display:none;flex-direction:column;align-items:center;gap:6px}
 #menu #code{font:inherit;font-size:clamp(24px,4vw,40px);letter-spacing:.3em;text-transform:uppercase;text-align:center;width:5em;height:auto;background:#111;color:#fff;border:2px solid #555;border-radius:6px;padding:.1em}
+#rooms{display:flex;flex-direction:column;gap:6px;align-items:center;max-height:26vh;overflow:auto;font-size:clamp(15px,2.2vw,20px);letter-spacing:.1em;color:#cdbdba}
+#lbtoast{font-size:clamp(15px,2.2vw,20px);letter-spacing:.1em;color:#8fe39a;min-height:1.2em}
+#menu button:disabled{opacity:.45;cursor:not-allowed}
 </style>
 </head>
 <body>
@@ -47,7 +50,7 @@ b{color:var(--fg)}
   <div class="row" id="where"><button data-where="local">Local · one keyboard</button><button data-where="online">Online · up to 4 players</button></div>
   <div class="lbl">Game mode</div>
   <div class="row" id="modes"></div>
-  <div id="joinbox"><div class="lbl">Room code</div><input id="code" maxlength="4" autocomplete="off" spellcheck="false" placeholder="ABCD"></div>
+  <div id="joinbox"><div class="lbl">Open rooms</div><div id="rooms"></div><div class="lbl">Or enter a room code</div><input id="code" maxlength="4" autocomplete="off" spellcheck="false" placeholder="ABCD"></div>
   <div id="botopts">
     <div class="lbl">Number of bots</div>
     <div class="row num" id="counts"></div>
@@ -63,12 +66,14 @@ b{color:var(--fg)}
   <div class="row"><button id="copy">Copy invite link</button></div>
   <div id="lbplayers"></div>
   <div id="lbstatus"></div>
+  <div id="lbtoast"></div>
   <div class="row"><button id="mic">Mic: on</button><button id="lbstart">Start game</button><button id="leave">Leave</button></div>
 </div>
 </div>
 <p id="hint">Choose a mode and press Start.</p>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
 const {Engine,Bodies,Body,Composite,Constraint,Events,Vector}=Matter;
 const W=960,H=720,WW=1440,WH=1080,ACTIVE=2,MAX=10,GROUND=WH-40,STEP=1000/60,DT2=STEP*STEP;
@@ -86,8 +91,8 @@ const PIP={x:540,y:H-58-404,w:404,h:404},rc={z:1,x:WW/2,y:WH-200};let vz=1;   //
 let clips=[],rec=null,clipId=0,replay=null,cur=null,rfocus=null,replayDone=false,overAt=0,matchSteps=0;
 let arena={l:0,r:WW,t:0,k:0},wallL,wallR,wallT,ring=[],rh=0,rn=0;
 // online state: the host runs the whole game, the other players send inputs and draw what the host sends
-const net={on:false,host:false,peer:null,conn:null,calls:[],humans:[],stream:null,nomic:false,micOn:true,code:'',lobby:null,lastSend:0,cA:null,cB:null,tB:0,lastIn:'',lastInT:0};
-let outFx=[],netBuf=null;
+const net={on:false,host:false,peer:null,conn:null,calls:[],humans:[],stream:null,nomic:false,micOn:true,code:'',lobby:null,lastSend:0,cA:null,cB:null,tB:0,lastIn:'',lastInT:0,ping:null,lastPing:0};
+let outFx=[],netBuf=null,fps=0,fpsN=0,fpsT=0;
 function ffa(){return cfg.mode==='1v1'||cfg.mode==='pvp';}
 function inp(p){   // the current input of a player: bot AI, a remote player, or the local keys
   if(p.bot)return p.ai;
@@ -243,7 +248,11 @@ const ICE_EXTRA=[];
 const PEER_OPTS=ICE_EXTRA.length?{config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'},...ICE_EXTRA]}}:{};
 const BODY=[{part:'head',r:13},{part:'torso',w:12,h:44},{part:'limb',w:9,h:30},{part:'limb',w:9,h:30},{part:'limb',w:9,h:30},{part:'limb',w:9,h:30},
   {part:'limb',w:10,h:34},{part:'limb',w:10,h:34},{part:'limb',w:10,h:34},{part:'limb',w:10,h:34}];
-function setMsg(t){$('menumsg').textContent=t;$('lbstatus').textContent=t;}
+let toastT=0;
+function setMsg(t,ms){   // in the lobby a message is a temporary line under the player count; in the menu it stays
+  if($('lobby').style.display!=='flex')$('menumsg').textContent=t;
+  const e=$('lbtoast');e.textContent=t;clearTimeout(toastT);if(t)toastT=setTimeout(()=>{e.textContent='';},ms||3000);
+}
 function genCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<4;i++)c+=A[Math.random()*A.length|0];return c;}
 async function getMic(){
   net.nomic=false;
@@ -264,11 +273,12 @@ function attachCall(call){
   net.calls.push(call);
 }
 function netCleanup(){
+  roomsAnnounce(false);
   const hs=net.humans.filter(h=>h.conn),pr=net.peer,cs=net.calls.slice(),cn=net.conn;
   hs.forEach(h=>{try{h.conn.send({t:'bye'});}catch(e){}});
   if(net.stream&&!net.nomic)net.stream.getTracks().forEach(t=>t.stop());
   document.querySelectorAll('audio[id^="au"]').forEach(a=>a.remove());
-  Object.assign(net,{on:false,host:false,peer:null,conn:null,calls:[],humans:[],stream:null,nomic:false,micOn:true,cA:null,cB:null,lobby:null});
+  Object.assign(net,{on:false,host:false,peer:null,conn:null,calls:[],humans:[],stream:null,nomic:false,micOn:true,cA:null,cB:null,lobby:null,ping:null});
   outFx=[];
   setTimeout(()=>{
     hs.forEach(h=>{try{h.conn.close();}catch(e){}});cs.forEach(c=>{try{c.close();}catch(e){}});
@@ -296,7 +306,7 @@ async function netHost(){
   net.on=true;net.host=true;net.code=genCode();
   net.humans=[{name:'P1',conn:null,rin:{l:0,r:0,u:0,d:0}}];
   const peer=net.peer=new Peer(PFX+net.code,PEER_OPTS);
-  peer.on('open',()=>{setMsg('');showLobby();});
+  peer.on('open',()=>{setMsg('');showLobby();roomsAnnounce(true);});
   peer.on('disconnected',()=>{try{peer.reconnect();}catch(e){}});   // stay registered with the broker so new players can join
   peer.on('error',e=>{
     if(e.type==='unavailable-id'){try{peer.destroy();}catch(x){}netHost();return;}
@@ -307,7 +317,7 @@ async function netHost(){
 }
 function lobbyBroadcast(){
   net.humans.forEach((h,i)=>{if(h.conn&&h.conn.open)h.conn.send({t:'lobby',names:net.humans.map(x=>x.name),you:i,mode:cfg.mode,bots:cfg.bots});});
-  updateLobby();
+  updateLobby();roomsPublish();
 }
 function hostConn(conn){
   conn.on('open',()=>{
@@ -320,6 +330,8 @@ function hostConn(conn){
   conn.on('data',m=>{
     const h=net.humans.find(x=>x.conn===conn);
     if(h&&m&&m.t==='in')Object.assign(h.rin,{l:!!m.l,r:!!m.r,u:!!m.u,d:!!m.d});
+    else if(h&&m&&m.t==='ping')conn.send({t:'pong',n:m.n});
+    else if(h&&m&&m.t==='pong')h.ping=Math.round(performance.now()-m.n);
   });
   conn.on('close',()=>hostDrop(conn));
 }
@@ -333,7 +345,7 @@ function hostDrop(conn){
 }
 function hostStartGame(){
   if(cfg.mode==='pvp'&&net.humans.length<2){setMsg('PvP needs at least 2 players.');return;}
-  reset();replayDone=true;scene='play';$('lobby').style.display='none';setHint();
+  roomsAnnounce(false);reset();replayDone=true;scene='play';$('lobby').style.display='none';setHint();
   net.lastSend=0;netBuf=new Float32Array(3+players.length*PS);
   const m={t:'start',mode:cfg.mode,ghosts:cfg.ghosts,ff:cfg.ff,specs:players.map(p=>({slot:p.slot,name:p.name,bot:p.bot,team:p.team,color:p.color,face:p.face}))};
   for(const h of net.humans)if(h.conn&&h.conn.open)h.conn.send(m);
@@ -355,7 +367,7 @@ function netOver(){
 async function netJoin(code){
   if(!/^[A-Z0-9]{4}$/.test(code)){setMsg('Enter the 4-character room code.');return;}
   if(typeof Peer==='undefined'){setMsg('Online play needs the PeerJS library, which could not load.');return;}
-  setMsg('Connecting…');audio();
+  roomsWatch(false);setMsg('Connecting…');audio();
   if(!net.stream)await getMic();
   net.on=true;net.host=false;net.code=code;
   const peer=net.peer=new Peer(undefined,PEER_OPTS);
@@ -382,6 +394,8 @@ function clientStart(m){
 }
 function clientData(m){
   if(!m)return;
+  if(m.t==='ping'){net.conn.send({t:'pong',n:m.n});return;}
+  if(m.t==='pong'){net.ping=Math.round(performance.now()-m.n);return;}
   if(m.t==='welcome'){for(const id of [PFX+net.code,...m.peers])attachCall(net.peer.call(id,net.stream));}
   else if(m.t==='lobby'){net.lobby=m;updateLobby();}
   else if(m.t==='start')clientStart(m);
@@ -414,7 +428,63 @@ function clientFrame(t){
   while(acc>=STEP){stepFx();acc-=STEP;}
   const K=[KEYS[0],KEYS[1]],f=n=>K.some(x=>down[x[n]])?1:0,st={t:'in',l:f('l'),r:f('r'),u:f('u'),d:f('d')},key=''+st.l+st.r+st.u+st.d;
   if(net.conn&&net.conn.open&&(key!==net.lastIn||t-net.lastInT>200)){net.conn.send(st);net.lastIn=key;net.lastInT=t;}
+  if(net.conn&&net.conn.open&&t-net.lastPing>=1000){net.lastPing=t;net.conn.send({t:'ping',n:performance.now()});}
   draw(t);
+}
+
+// ---- open room list: rooms are announced on a free public MQTT broker; game data never goes through it ----
+const BROKERS=['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt'],RTOPIC='ragdollmasters/v1/rooms/';
+let rooms={},rwC=null,rhC=null,rhTimer=0,roomsMsg='';
+function mqOpen(set,opts,onReady,onMsg,idx){
+  if(typeof mqtt==='undefined')return;
+  const c=mqtt.connect(BROKERS[idx%BROKERS.length],Object.assign({clientId:'rm-'+Math.random().toString(16).slice(2,10),reconnectPeriod:0,connectTimeout:8000},opts));
+  set(c);
+  c.on('connect',()=>{c.__ok=true;roomsMsg='';onReady(c);});
+  c.on('message',onMsg);
+  c.on('error',()=>{});
+  c.on('close',()=>{
+    if(c.__stop)return;
+    if(!c.__ok){roomsMsg='Room list unavailable right now.';drawRooms();}
+    setTimeout(()=>{if(!c.__stop)mqOpen(set,opts,onReady,onMsg,c.__ok?idx:idx+1);},2500);   // retry, trying the other broker if this one never answered
+  });
+}
+function mqClose(c){if(!c)return;c.__stop=true;try{c.end(true);}catch(e){}}
+function roomsWatch(on){
+  if(!on){mqClose(rwC);rwC=null;rooms={};return;}
+  if(rwC)return;
+  if(typeof mqtt==='undefined'){roomsMsg='Room list unavailable (the library did not load).';drawRooms();return;}
+  roomsMsg='Looking for rooms…';drawRooms();
+  mqOpen(c=>{rwC=c;},{},c=>c.subscribe(RTOPIC+'+'),(topic,payload)=>{
+    const code=topic.slice(RTOPIC.length),str=payload.toString();
+    if(!str)delete rooms[code];else try{rooms[code]=JSON.parse(str);}catch(e){}
+    drawRooms();
+  },0);
+}
+function drawRooms(){
+  const box=$('rooms');if(!box)return;
+  const now=Date.now(),list=Object.values(rooms).filter(r=>r&&Math.abs(now-r.t)<90000).sort((a,b)=>b.t-a.t);   // hosts refresh every 4 s
+  box.innerHTML='';
+  if(!list.length){const d=document.createElement('div');d.textContent=roomsMsg||'No open rooms right now.';box.appendChild(d);return;}
+  for(const r of list){
+    const b=document.createElement('button'),full=r.n>=r.max;
+    b.textContent=r.code+' · '+(r.mode==='pvp'?'PvP':'Players vs '+r.bots+' bots')+' · '+r.n+'/'+r.max+(full?' · FULL':'');
+    b.disabled=full;b.onclick=()=>{$('code').value=r.code;audio();startMusic();netJoin(r.code);};
+    box.appendChild(b);
+  }
+}
+setInterval(()=>{if(rwC)drawRooms();},5000);
+function roomsPublish(){
+  if(rhC&&rhC.connected)rhC.publish(RTOPIC+net.code,JSON.stringify({code:net.code,mode:cfg.mode,bots:cfg.bots,n:net.humans.length,max:4,t:Date.now()}),{retain:true});
+}
+function roomsAnnounce(on){
+  clearInterval(rhTimer);
+  if(!on){
+    if(rhC){const c=rhC;try{if(c.connected)c.publish(RTOPIC+net.code,'',{retain:true});}catch(e){}rhC=null;setTimeout(()=>mqClose(c),300);}
+    return;
+  }
+  if(typeof mqtt==='undefined'||rhC)return;
+  mqOpen(c=>{rhC=c;},{will:{topic:RTOPIC+net.code,payload:'',retain:true,qos:0}},()=>roomsPublish(),()=>{},0);
+  rhTimer=setInterval(roomsPublish,4000);
 }
 
 // ---- siren, arena shrinking, frame recording and highlight replays ----
@@ -532,7 +602,7 @@ function makeGhost(p){
   p.ghost={x:T.x,y:T.y-10,vx:0,vy:-1.5,phase:Math.random()*6,tilt:0,say:'wooo~',sayT:110,trail:[],n:0,f:p.face,fs:p.face};
 }
 function stepGhosts(){
-  const L=arena.l-120,R=arena.r+120,T=arena.t-120,B=GROUND-30,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const L=arena.l-18,R=arena.r+18,T=arena.t-18,B=GROUND-30,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   for(const p of players){
     const g=p.ghost;if(!g)continue;
     let ax=0,ay=0;
@@ -980,6 +1050,13 @@ function draw(t){
   if(scene==='replay'||(over&&replayDone))drawStats();else drawHud();
   if(net.on){ctx.font='600 12px system-ui,sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle='#8fd0ff';
     ctx.fillText(net.nomic?'MIC: none (listening only)':net.micOn?'MIC ON · V to mute':'MIC MUTED · V to unmute',16,H-16);}
+  if(net.on){   // frame rate and ping (to the host; the host sees its worst ping) in the top-right corner
+    const pings=net.host?net.humans.filter(h=>h.conn&&h.ping!=null).map(h=>h.ping):(net.ping!=null?[net.ping]:[]),pg=pings.length?Math.max(...pings):null;
+    const txt='FPS '+fps+(net.host?' · HOST':'')+(pg!=null?' · PING '+pg+' ms':'');
+    ctx.font='700 12px system-ui,sans-serif';ctx.textAlign='right';ctx.textBaseline='middle';
+    const w=ctx.measureText(txt).width;ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(W-w-20,1,w+16,14);
+    ctx.fillStyle=pg==null||pg<=80?'#7be08a':pg<=150?'#ffd34d':'#ff6b5a';ctx.fillText(txt,W-12,8);
+  }
   if(over&&(scene==='play'||scene==='client')){
     ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(0,H/2+150,W,90);
     ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font='700 30px system-ui,sans-serif';
@@ -1007,6 +1084,7 @@ function syncMenu(){
   $('ghl').style.display=cfg.mode==='join'?'none':'flex';
   $('ff').checked=cfg.ff;$('gh').checked=cfg.ghosts;
   $('start').textContent=cfg.mode==='join'?'Join room':on?'Create room':'Start';
+  roomsWatch(cfg.mode==='join'&&scene==='menu'&&menu.style.display!=='none');
 }
 (()=>{
   for(let n=1;n<=8;n++){const b=document.createElement('button');b.textContent=n;b.dataset.n=n;b.onclick=()=>{cfg.bots=n;syncMenu();};$('counts').appendChild(b);}
@@ -1024,7 +1102,7 @@ function syncMenu(){
   $('mic').onclick=()=>toggleMic();
   $('copy').onclick=()=>{
     const url=location.origin+location.pathname+'?room='+net.code;
-    if(navigator.clipboard)navigator.clipboard.writeText(url).then(()=>setMsg('Invite link copied.'),()=>setMsg(url));else setMsg(url);
+    if(navigator.clipboard)navigator.clipboard.writeText(url).then(()=>setMsg('Invite link copied.',2500),()=>setMsg(url,9000));else setMsg(url,9000);
   };
   const rm=new URLSearchParams(location.search).get('room');
   if(rm){cfg.where='online';cfg.mode='join';$('code').value=rm.toUpperCase().slice(0,4);}
@@ -1062,6 +1140,7 @@ if(document.fonts&&document.fonts.load)document.fonts.load('200px "Bebas Neue"')
 
 let last=performance.now(),acc=0;
 (function frame(t){
+  fpsN++;if(t-fpsT>=500){fps=Math.round(fpsN*1000/(t-fpsT));fpsN=0;fpsT=t;}
   if(scene==='menu'){   // the menu sits on top of the drifting grid
     last=t;stepGrid();ctx.globalAlpha=1;ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);drawGrid();
     requestAnimationFrame(frame);return;
@@ -1072,6 +1151,7 @@ let last=performance.now(),acc=0;
   if(musicSrc){const r=sl?.85:1;if(musicSrc.playbackRate.value!==r)musicSrc.playbackRate.value=r;}
   while(acc>=STEP){players.forEach(p=>control(p,t));stepArena();Engine.update(engine,STEP);stepFx();record();stepGhosts();acc-=STEP;}
   if(net.host&&t-net.lastSend>=50){netSend();net.lastSend=t;}
+  if(net.host&&t-net.lastPing>=1000){net.lastPing=t;for(const h of net.humans)if(h.conn&&h.conn.open)h.conn.send({t:'ping',n:performance.now()});}
   if(over&&!replayDone&&scene==='play'&&t>overAt+2800)startReplay();
   draw(t);requestAnimationFrame(frame);
 })(last);
