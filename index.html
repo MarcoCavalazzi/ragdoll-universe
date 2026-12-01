@@ -244,7 +244,19 @@ function reset(){
 const PFX='ragdollmasters-';
 // By default PeerJS uses its own free STUN and TURN servers. Add your own TURN server here if some players cannot connect, e.g.
 // {urls:'turn:YOUR_HOST:443',username:'YOUR_USER',credential:'YOUR_PASSWORD'}
-const ICE_EXTRA=[];
+const ICE_EXTRA=[
+  {
+    "username": "v1:1796134942:api:-:9234b53f6c84772a75bced81",
+    "credential": "tCyEDthOThD+PWOc/89GS9boamM0027xfR4dPCYjdc0=",
+    "urls": [
+      "turn:aws-global-1.c.rstream.io:3478?transport=udp",
+      "turn:aws-global-1.c.rstream.io:3478?transport=tcp",
+      "turns:aws-global-1.c.rstream.io:5349?transport=udp",
+      "turns:aws-global-1.c.rstream.io:5349?transport=tcp"
+    ],
+    "ttl": 3600
+  }
+];
 // Optional: a free TURN account (e.g. Metered Open Relay) makes connections work between most networks. Paste the credentials URL it gives you:
 // 'https://YOURAPP.metered.live/api/v1/turn/credentials?apiKey=YOUR_API_KEY'
 const TURN_API='';
