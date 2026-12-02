@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
+<head><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%23a8322c%27/%3E%3Ccircle cx=%2716%27 cy=%2710%27 r=%276%27 fill=%27%23fff%27/%3E%3Crect x=%2714%27 y=%2716%27 width=%274%27 height=%2712%27 rx=%272%27 fill=%27%23fff%27/%3E%3C/svg%3E">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ragdoll Masters – local prototype</title>
@@ -296,7 +296,8 @@ function reset(){
     if(F.ice){gnd.friction=.03;arenaFx.ice=true;}
     if(F.bounce)for(const w of [wallL,wallR,wallT])w.restitution=.9;
     arenaFx.plates=F.plates||[];arenaFx.belts=F.belts||[];arenaFx.wind=!!F.wind;
-    for(const q of F.plat||[]){Composite.add(engine.world,Bodies.rectangle(q.x,q.y,q.w,q.h,{isStatic:true,friction:F.ice?.03:1,plugin:{}}));arenaFx.plat.push(q);}
+    for(const q of F.plat||[]){const pb=Bodies.rectangle(q.x,q.y,q.w,q.h,{isStatic:true,friction:F.ice?.03:1,plugin:{}});Composite.add(engine.world,pb);arenaFx.plat.push(q);(arenaFx.pb=arenaFx.pb||[]).push(pb);}
+
     campBuild(L);replayDone=true;
   }else{
   const onl=cfg.mode==='pvp'||cfg.mode==='pvb',solo=ffa(),hn=onl?net.humans.length:cfg.mode==='1vB'?1:2,bn=solo?0:cfg.bots,specs=[];
@@ -697,6 +698,7 @@ function stepArena(){
     shake=Math.max(shake,2.5);
   }
   if(matchSteps===SHRINK_AT){
+    if(arenaFx.pb){for(const pb of arenaFx.pb)Composite.remove(engine.world,pb);arenaFx.pb=null;arenaFx.plat=[];}
     const now=performance.now();siren();doSlow(.5,500,now);
     showTitle('THE ARENA IS CLOSING IN!','the last one standing wins',9,now,3000,players.filter(p=>p.alive));
   }
@@ -1511,7 +1513,14 @@ function campPhase(p,now){
   showTitle(P.txt||'PHASE '+(p.phase+1),p.name,9,now,1800,[p]);doSlow(.45,300,now);shake=Math.max(shake,16);
 }
 // floor hazards, conveyors and wind, once per physics step
+function healBodies(){
+  for(const p of players){if(p.removed)continue;
+    for(const b of p.bodies){const q=b.position;
+      if(!isFinite(q.x)||!isFinite(q.y)||!isFinite(b.angle)||Math.abs(q.x)>WW*3||q.y>WH*3||q.y<-WH*3){
+        Body.setPosition(b,{x:Math.max(arena.l+80,Math.min(arena.r-80,WW/2)),y:Math.max(arena.t+120,200)});Body.setVelocity(b,{x:0,y:0});Body.setAngularVelocity(b,0);Body.setAngle(b,0);}}}
+}
 function stepHazards(){
+  healBodies();
   const F=arenaFx;let hurt=false;
   if(F.plates.length||F.belts.length)for(const p of players){
     if(!p.alive||p.removed)continue;
@@ -1778,13 +1787,17 @@ if(document.fonts&&document.fonts.load)document.fonts.load('200px "Bebas Neue"')
 
 let last=performance.now(),acc=0;
 (function frame(t){
+  requestAnimationFrame(frame);
+  try{frame1(t);}catch(e){if(!frame.bad){frame.bad=1;console.error(e);}if(CAMP())healBodies();}
+})(last);
+function frame1(t){
   fpsN++;if(t-fpsT>=500){fps=Math.round(fpsN*1000/(t-fpsT));fpsN=0;fpsT=t;}
   if(scene==='menu'){   // the menu sits on top of the drifting grid
     last=t;stepGrid();ctx.globalAlpha=1;ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);drawGrid();
-    requestAnimationFrame(frame);return;
+    return;
   }
-  if(scene==='client'){clientFrame(t);requestAnimationFrame(frame);return;}
-  if(scene==='replay'){const dt=Math.min(t-last,100);last=t;replayStep(dt,t);draw(t);requestAnimationFrame(frame);return;}
+  if(scene==='client'){clientFrame(t);return;}
+  if(scene==='replay'){const dt=Math.min(t-last,100);last=t;replayStep(dt,t);draw(t);return;}
   const sl=t<slow.until;acc+=Math.min(t-last,100)*(sl?slow.scale:1);last=t;
   if(musicSrc){const r=sl?.85:1;if(musicSrc.playbackRate.value!==r)musicSrc.playbackRate.value=r;}
   while(acc>=STEP){players.forEach(p=>control(p,t));stepArena();if(CAMP())stepHazards();Engine.update(engine,STEP);if(CAMP())processSpawns();removeDead();stepFx();record();stepGhosts();acc-=STEP;}
@@ -1792,8 +1805,9 @@ let last=performance.now(),acc=0;
   if(net.host&&t-net.lastPing>=1000){net.lastPing=t;for(const h of net.humans)if(h.conn&&h.conn.open)h.conn.send({t:'ping',n:performance.now()});}
   if(over&&!replayDone&&scene==='play'&&t>overAt+2800)startReplay();
   if(over&&CAMP()&&!campRun.done&&scene==='play'&&t>overAt+2400)campFinish();
-  draw(t);requestAnimationFrame(frame);
-})(last);
+  draw(t);
+}
+
 </script>
 </body>
 </html>
