@@ -11,7 +11,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161618;--fg:#ececea;--mut:#a3a39d;--line:#3a3a40}}
 :root[data-theme="dark"]{--bg:#161618;--fg:#ececea;--mut:#a3a39d;--line:#3a3a40}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px}
-canvas{max-width:100%;max-height:78vh;width:auto;height:auto;background:#000;border:1px solid var(--line);border-radius:6px}
+canvas{max-width:100%;max-height:82vh;width:min(1200px,calc(82vh*4/3),calc(100vw - 24px));height:auto;aspect-ratio:4/3;background:#000;border:1px solid var(--line);border-radius:6px}
 p{margin:0;max-width:72ch;text-align:center;color:var(--mut)}
 b{color:var(--fg)}
 #stage{position:relative;width:fit-content;max-width:100%;line-height:0}
@@ -54,21 +54,22 @@ b{color:var(--fg)}
 #mute[aria-pressed="true"] .off{display:inline}
 #mute[aria-pressed="true"]{color:#ff8a80}
 
-.cpanel{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:clamp(5px,1.1vh,10px);background:rgba(0,0,0,.82);color:#fff;line-height:1.15;text-align:center;font-family:"Bebas Neue",Impact,sans-serif;padding:8px;overflow:auto}
-.cpanel h2{margin:0;font-weight:400;font-size:clamp(28px,5vw,52px);letter-spacing:.06em;color:#d96a64}
+.cpanel{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:safe center;gap:clamp(3px,.8vh,8px);background:rgba(0,0,0,.82);color:#fff;line-height:1.15;text-align:center;font-family:"Bebas Neue",Impact,sans-serif;padding:8px;overflow:auto}
+.cpanel h2{margin:0;font-weight:400;font-size:clamp(24px,min(4.2vw,5.2vh),48px);letter-spacing:.06em;color:#d96a64}
 .cpanel .row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
-.cpanel .info{font-size:clamp(14px,2.2vw,19px);letter-spacing:.1em;color:#cdbdba;max-width:92%}
-.cpanel .coins{font-size:clamp(16px,2.6vw,24px);letter-spacing:.12em;color:#ffd34d}
-.cbtn{font:inherit;font-size:clamp(14px,2.4vw,22px);letter-spacing:.08em;color:#fff;background:#1b1b1e;border:2px solid #555;border-radius:6px;padding:.2em .7em;cursor:pointer}
+.cpanel .info{font-size:clamp(12px,min(1.9vw,2.2vh),18px);letter-spacing:.1em;color:#cdbdba;max-width:92%}
+.cpanel .coins{font-size:clamp(14px,min(2.2vw,2.6vh),22px);letter-spacing:.12em;color:#ffd34d}
+.cbtn{font:inherit;font-size:clamp(12px,min(1.9vw,2.4vh),20px);letter-spacing:.06em;color:#fff;background:#1b1b1e;border:2px solid #555;border-radius:6px;padding:.12em .55em;cursor:pointer}
 .cbtn.on{background:#a8322c;border-color:#e0605a}.cbtn:disabled{opacity:.4;cursor:not-allowed}
 .cbtn:focus-visible{outline:3px solid #7fd0ff;outline-offset:2px}
-.cbtn.node{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:7.5em}
+.cbtn.node{display:flex;flex-direction:column;align-items:center;gap:0;min-width:6.4em;line-height:1.05}
 .cbtn.node.boss{border-color:#ffd34d}.cbtn small{font-size:.7em;color:#cdbdba;letter-spacing:.12em}.cbtn .st{color:#ffd34d}
 .cbtn.go{background:#e4a02e;color:#111;border-color:#ffd37a}
-.shop{width:min(640px,96%);max-height:48vh;overflow:auto;display:flex;flex-direction:column;gap:4px;text-align:left}
-.sh{margin-top:6px;color:#ffb3ab;letter-spacing:.14em;font-size:clamp(15px,2.3vw,20px)}
+.shop{width:min(880px,96%);flex:0 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:4px;text-align:left}
+#shoplist{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px}#shoplist .sh{grid-column:1/-1}
+.sh{margin-top:4px;color:#ffb3ab;letter-spacing:.12em;font-size:clamp(13px,min(1.9vw,2.3vh),18px)}
 .shoprow{display:grid;grid-template-columns:1fr auto;gap:0 10px;align-items:center;padding:4px 8px;background:rgba(255,255,255,.06);border-radius:5px}
-.shoprow .nm{font-size:clamp(15px,2.4vw,21px);letter-spacing:.08em}.shoprow .ds{grid-column:1;font-size:clamp(12px,1.9vw,16px);color:#b9aaa7;letter-spacing:.06em}
+.shoprow .nm{font-size:clamp(13px,min(2vw,2.4vh),19px);letter-spacing:.08em}.shoprow .ds{grid-column:1;font-size:clamp(11px,min(1.6vw,2vh),15px);color:#b9aaa7;letter-spacing:.06em}
 .shoprow .cbtn{grid-column:2;grid-row:1/3}
 #wardprev{border:2px solid #333;border-radius:6px;width:min(120px,24vw);height:auto}
 </style>
@@ -97,7 +98,7 @@ b{color:var(--fg)}
   <div id="menumsg"></div>
 </div>
 <div id="camp" class="cpanel"><h2>THE NOODLE CIRCUIT</h2><div class="coins" id="campinfo"></div>
-  <div class="info">Difficulty</div><div class="row" id="campdiff"></div>
+  <div class="row" id="campdiff"></div>
   <div class="row" id="worlds"></div><div class="info" id="worldname"></div>
   <div class="row" id="lvls"></div><div class="info" id="lvinfo"></div>
   <div class="row"><button class="cbtn go" id="campplay" type="button">Play level</button><button class="cbtn" id="campshop" type="button">Workshop</button><button class="cbtn" id="campward" type="button">Wardrobe</button><button class="cbtn" id="campback" type="button">Main menu</button></div></div>
@@ -1342,7 +1343,7 @@ const ETYPES={   // s size · h head · l limb length · hpm health · pow spin 
   dumpling:{name:'DUMPLING',color:'#f1d9b5',s:1.15,h:1.2,hpm:1.5,split:3,coin:18},
   mini:{name:'MINI',color:'#f1d9b5',s:.65,hpm:.8,pow:.95,coin:6},
   pepper:{name:'PEPPER',color:'#e03a2a',blast:1,coin:20},
-  spaghetti:{name:'SENSEI SPAGHETTI',color:'#d6c04a',s:1.35,l:2,hpm:3,pow:.85,atk:1.15,boss:1,coin:100},
+  spaghetti:{name:'SENSEI SPAGHETTI',color:'#d6c04a',s:1.3,l:1.8,hpm:2,pow:.78,atk:1,boss:1,coin:100},
   bruno:{name:'BIG BOWL BRUNO',color:'#2e6fe4',s:1.4,h:3,hd:1.5,hpm:4,pow:.75,jv:.85,atk:1.3,boss:1,coin:140},
   madame:{name:'MADAME RAMEN',color:'#b04fd0',s:1.3,hpm:4,spin:.32,atk:1.2,boss:1,coin:180},
   duke:{name:'DUMPLING DUKE',color:'#e8c690',s:1.7,h:1.2,hpm:5,pow:.7,jv:.8,atk:1.25,boss:1,coin:220},
@@ -1377,7 +1378,7 @@ const WORLDS=[
     {n:'Rice Rush',e:[E('grain',6)],time:45},
     {n:'Two for Tea',e:[E('sous',2)],time:55},
     {n:'Grain Storm',e:[E('grain',8),E('sous')],time:60},
-    {n:'Sensei Spaghetti',boss:'spaghetti',e:[],time:100,ph:[{at:50,spawn:[E('grain',4)],txt:'CLASS IS IN SESSION!'}]}]},
+    {n:'Sensei Spaghetti',boss:'spaghetti',e:[],time:100,ph:[{at:50,spawn:[E('grain',3)],txt:'CLASS IS IN SESSION!'}]}]},
   {name:'Rooftop Ramen Bar',rule:'Low gravity and high ledges.',fx:{g:.5,shrink:3000,plat:[PL(540,190,280),PL(540,350,150)]},lv:[
     {n:'Big Head Energy',e:[E('bighead')],time:50},
     {n:'Chonk Welcome',e:[E('chonk')],time:70},
@@ -1427,7 +1428,7 @@ function spawnFighter(o){
   const rgbv=hu?rgb(color):el?rgb(T.color).map((v,k)=>Math.round(v*.6+[255,211,77][k]*.4)):rgb(color);
   const p={slot:i,name:hu?'P1':T.name,tag:hu?null:T.boss?'BOSS':String(o.idx||i),bot:!hu,team:hu?0:1,color,rgb:rgbv,
     keys:hu?[KEYS[0],KEYS[1]]:null,remote:false,rin:null,ai:{l:0,r:0,u:0},aiNext:0,
-    skill:Math.min(1,level().skill[0]+Math.random()*level().skill[1]),reactMul:(T.boss?.8:1)*(el?.8:1)*(1-.05*campRun.w),
+    skill:Math.min(1,level().skill[0]+Math.random()*level().skill[1]),reactMul:(T.boss?(campRun.w===0?1.15:.8):1)*(el?.8:1)*(1-.05*campRun.w),
     face:hu?1:-1,hp:100,alive:true,cd:0,lastHit:0,lastVictim:null,lastFoe:null,chain:0,warned:false,
     stats:{hits:0,kills:0,dealt:0,taken:0,combo:0,heads:0},
     type:o.type||'player',boss:!!T.boss,elite:el,sc:S,hs:T.h||1,ls:LS,hd:T.hd||1,hpm:(T.hpm||1)*(el?1.5:1)*(o.hpmMul||1),pow:T.pow||1,jv:T.jv||1,jcd:T.jcd||1,
@@ -1458,7 +1459,7 @@ function levelThreat(def){
   for(const P of def.ph||[])for(const g of P.spawn||[])th+=g.n*w(g.t)*.7;
   return th;
 }
-const fairHp=def=>Math.min(4.5,Math.max(1,1+.45*(levelThreat(def)-1.5)));
+const fairHp=def=>Math.min(5.5,Math.max(1,1+.45*(levelThreat(def)-1.5))*(def.boss?1.3:1));
 function queueSpawn(type,x,elite){spawnQ.push({type,x,elite});}
 function processSpawns(){
   while(spawnQ.length){
@@ -1499,10 +1500,12 @@ function campRevive(p,now){
   showTitle('SECOND HELPING!','back for more',9,now,1600,[p]);doSlow(.4,300,now);
 }
 function campPhase(p,now){
+  if(!p.boss)return;
   const ph=campLevel().def.ph;if(!ph||p.phase>=ph.length)return;
   const P=ph[p.phase];
   if(p.hp>P.at)return;
   p.phase++;
+  {const P0=players[0];if(P0&&!P0.bot&&P0.alive){let d=0;for(const b of P0.bodies){b.plugin.dmg=Math.max(0,b.plugin.dmg-10);d+=b.plugin.dmg*b.plugin.wt;}P0.hp=Math.max(0,100-d);}}
   for(const g of P.spawn||[])for(let i=0;i<g.n;i++)queueSpawn(g.t,400+Math.random()*900,g.el);
   if(P.walls)SHRINK_AT=Math.min(SHRINK_AT,matchSteps+90);
   showTitle(P.txt||'PHASE '+(p.phase+1),p.name,9,now,1800,[p]);doSlow(.45,300,now);shake=Math.max(shake,16);
@@ -1708,6 +1711,7 @@ function campHud(){
   const def=campLevel().def,sec=matchSteps/60;
   ctx.textAlign='left';ctx.font='600 12px system-ui,sans-serif';ctx.fillStyle='#cdbdba';
   ctx.fillText((campRun.w+1)+'-'+(campRun.l+1)+' '+def.n+' · '+fmtT(sec)+(sec<=def.time?' (★ under '+fmtT(def.time)+')':''),16,62);
+  {const left=foes.filter(p=>p.alive).length+spawnQ.length;ctx.fillStyle='#fff';ctx.font='700 14px system-ui,sans-serif';ctx.textAlign='left';ctx.fillText('Enemies left: '+left+' of '+foes.length,16,80);}
   const small=foes.filter(p=>!p.boss),bw=small.length>10?30:42,gap=5;
   ctx.textAlign='center';ctx.font='600 10px system-ui,sans-serif';
   small.forEach((p,i)=>{
